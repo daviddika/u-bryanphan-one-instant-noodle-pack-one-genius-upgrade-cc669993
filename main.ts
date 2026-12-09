@@ -1,23 +1,25 @@
 // One Instant Noodle Pack, One Genius Upgrade — make.fun entry.
 // Copies the repo's entry.txt byte-for-byte to /output/entry.txt.
-// Deterministic, no network access.
-const repoDir = new URL(".", import.meta.url).pathname;
-const entryPath = `${repoDir}entry.txt`;
+// Deterministic, no network access. Runs under Node.
+import { readFileSync, writeFileSync, mkdirSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
 
-const raw = await Deno.readFile(entryPath);
-const text = new TextDecoder("utf-8", { fatal: true }).decode(raw);
+const repoDir = dirname(fileURLToPath(import.meta.url));
+const raw = readFileSync(join(repoDir, "entry.txt"));
+const text = raw.toString("utf-8");
 
 if (text.length < 1 || text.length > 180) {
   // The gate: 1-180 chars — the sealed scorer checks the same bounds.
   console.error(`entry must be 1-180 chars, got ${text.length}`);
-  Deno.exit(1);
+  process.exit(1);
 }
 if (text.includes("\n") || text.includes("\r")) {
   console.error("entry must be a single line");
-  Deno.exit(1);
+  process.exit(1);
 }
 
-await Deno.mkdir("/output", { recursive: true });
+mkdirSync("/output", { recursive: true });
 // Byte-for-byte: the grader reads /output/entry.txt as-is.
-await Deno.writeFile("/output/entry.txt", raw);
+writeFileSync("/output/entry.txt", raw);
 console.log(text);
